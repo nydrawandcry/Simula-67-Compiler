@@ -1,6 +1,7 @@
 %option noyywrap
 %option never-interactive
 %option yylineno
+%option caseless
 
 %{
 #include <stdio.h>
@@ -134,10 +135,6 @@
 "PRIOR"             {}
 "REACTIVATE"        {}
 
-// -~-~-~-~-~-~-~-~-~-~-~-~-~-~ COMMENTS -~-~-~-~-~-~-~-~-~-~-~-~-~-~ //
-
-"COMMENT"           {}
-
 // -~-~-~-~-~-~-~-~-~-~-~-~ STRING LITERALS -~-~-~-~-~-~-~-~-~-~-~-~ //
 
 "'"                 {/* single quote для константных символов */}
@@ -175,6 +172,19 @@
 ","                 {}
 ":"                 {}
 "."                 {}
+
+// -~-~-~-~-~-~-~-~-~-~-~-~ ляляляляля  -~-~-~-~-~-~-~-~-~-~-~-~ //
+
+[a-zA-Z][a-zA-Z0-9_]*  {
+    for(char* p = yytext; *p != '\0'; p++)
+    {
+        *p = tolower(*p);
+    }
+
+    yyval.sval = strdup(yytext); /* освобождение памяти будет в парсере */
+
+    /* return IDENTIFER; */
+}
 
 // -~-~-~-~-~-~-~-~-~-~-~-~ остаточные проверки -~-~-~-~-~-~-~-~-~-~-~-~ //
 
