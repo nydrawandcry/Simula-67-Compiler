@@ -5,6 +5,7 @@
 
 %{
 #include <stdio.h>
+#include <stdlib.h>
 //еще чето
 %}
 
@@ -205,9 +206,21 @@
 }
 
 '![0-9]{1,3}!'           { /* запись через числовой код */
-    yyval.ival = atoi(yytext + 2);
+    int code = atoi(yytext + 2);
+    if(code <= 255)
+    {
+        yylval.ival = code;
+        /* return CHARACTER; */
+    }
+    else
+    {
+        fprintf(stderr, 
+        "Lexer error at line %d: character code is out of range: %d\n",
+        yylineno,
+        code);
 
-    /* return CHARACTER; */
+        exit(1);
+    }
 }
 
 '[^']'                   {
@@ -227,7 +240,6 @@
         "Lexer error at line %d: unexpected symbol '%s'\n",
         yylineno,
         yytext);
-    )
 }
 
 <<EOF>>                  {
