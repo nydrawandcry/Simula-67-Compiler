@@ -7,6 +7,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 //еще чето
+
+#include "parser.hpp"
 %}
 
 //состояния и шаблоны для лексем будут тут
