@@ -19,6 +19,8 @@ std::string buffer;
 %x STRING
 %x STRING_CONCATENATION
 
+COMMENT                  "COMMENT"[^;]*";"
+
 %%
 
 
@@ -26,7 +28,7 @@ std::string buffer;
 [ \t\r]+                 {/* мы делаем целое ничего (whitespaces) */}
 
 "!"[^\n]*                {/* комментарий вида "comment: ! до конца строки"*/}
-"COMMENT"[^;]*";"        {/* комментарий вида"COMMENT ... ;" */}
+{COMMENT}                {/* комментарий вида"COMMENT ... ;" */}
   
     // -~-~-~-~-~-~-~-~-~-~-~-~-~-~ KEYWORDS -~-~-~-~-~-~-~-~-~-~-~-~-~-~ //
 
@@ -255,6 +257,7 @@ std::string buffer;
 }
 
 <STRING_CONCATENATION>[ \t\r\n]+ {/* игнор белых разделителей */}
+<STRING_CONCATENATION>{COMMENT}  {/* игнор комментариев */}
 <STRING_CONCATENATION>\"         { BEGIN(STRING); }
 <STRING_CONCATENATION>.|\n       {
         
