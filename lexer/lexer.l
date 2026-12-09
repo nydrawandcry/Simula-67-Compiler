@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string>
+#include <ctype.h>
 //еще чето
 #include "parser.hpp"
 
@@ -146,7 +147,6 @@ std::string buffer;
 
     // -~-~-~-~-~-~-~-~-~-~-~-~ STRING LITERALS -~-~-~-~-~-~-~-~-~-~-~-~ //
 
-"'"                      {/* single quote для константных символов */}
 \"                       {
         buffer.clear();
         BEGIN(STRING);
@@ -160,7 +160,7 @@ std::string buffer;
 "=="                     {}
 "=/="                    {}
 
-        // -~-~-~-~-~-~-~-~-~-~- присваивание -~-~-~-~-~-~-~-~-~-~- //
+        // -~-~-~-~-~-~-~-~-~-~- присваивание и копирование -~-~-~-~-~-~-~-~-~-~- //
 
 ":="                     {}
 ":-"                     {}
@@ -193,7 +193,7 @@ std::string buffer;
         *p = tolower(*p);
     }
 
-    yyval.sval = strdup(yytext); /* освобождение памяти будет в парсере */
+    yylval.sval = strdup(yytext); /* освобождение памяти будет в парсере */
 
     /* return IDENTIFIER; */
 }
@@ -201,7 +201,7 @@ std::string buffer;
     // -~-~-~-~-~-~-~-~-~-~-~-~ NUMERIC LITERALS -~-~-~-~-~-~-~-~-~-~-~-~ //
 
 [0-9]+                   { 
-    yyval.ival = atoll(yytext);
+    yylval.ival = atoll(yytext);
     
     /* return INT; */
 }
@@ -211,7 +211,7 @@ std::string buffer;
     // -~-~-~-~-~-~-~-~-~-~-~-~ CHARACTER LITERAL -~-~-~-~-~-~-~-~-~-~-~-~ //
 
 '''                      { /* отдельное правило для символьной константы - черточки */
-    yyval.ival = '\''; //экранирование черточки бля буду
+    yylval.ival = '\''; //экранирование черточки бля буду
 
     /* return CHARACTER; */
 }
@@ -235,7 +235,7 @@ std::string buffer;
 }
 
 '[^']'                   {
-    yyval.ival = yytext[1];
+    yylval.ival = yytext[1];
 
     /* return CHARACTER; */
 }
@@ -246,7 +246,13 @@ std::string buffer;
 <STRING>\"               { BEGIN(STRING_CONCATENATION); /* вдруг склейка? */ }
 <STRING>\n               { buffer += '\n'; }
 <STRING>[^\"\n]+         { buffer.append(yytext, yyleng); }
-<STRING><<EOF>>          { BEGIN(INITIAL); /*ошибка незакрытой строки*/ }
+<STRING><<EOF>>          {
+        fprintf(stderr, 
+        "Lexer error at line %d: unfinished string\n",
+        yylineno);
+
+        BEGIN(INITIAL); /*ошибка незакрытой строки*/ 
+}
 
 <STRING_CONCATENATION>[ \t\r\n]+ {/* игнор белых разделителей */}
 <STRING_CONCATENATION>\"         { BEGIN(STRING); }
