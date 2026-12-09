@@ -6,12 +6,18 @@
 %{
 #include <stdio.h>
 #include <stdlib.h>
+#include <string>
 //еще чето
-
 #include "parser.hpp"
+
+std::string buffer;
 %}
 
 //состояния и шаблоны для лексем будут тут
+
+%x STRING
+%x STRING_CONCATENATION
+
 %%
 
 
@@ -141,7 +147,10 @@
     // -~-~-~-~-~-~-~-~-~-~-~-~ STRING LITERALS -~-~-~-~-~-~-~-~-~-~-~-~ //
 
 "'"                      {/* single quote для константных символов */}
-\"                       {}
+\"                       {
+        buffer.clear();
+        BEGIN(STRING);
+}
 
 
     // -~-~-~-~-~-~-~-~-~-~-~-~-~-~ OPERATORS -~-~-~-~-~-~-~-~-~-~-~-~-~-~ //
@@ -233,8 +242,26 @@
 
     // -~-~-~-~-~-~-~-~-~-~-~-~ STRINGS -~-~-~-~-~-~-~-~-~-~-~-~ //
 
+<STRING>\"\"             { buffer += '"'; }
+<STRING>\"               { BEGIN(STRING_CONCATENATION); /* вдруг склейка? */ }
+<STRING>\n               { buffer += '\n'; }
+<STRING>[^\"\n]+         { buffer.append(yytext, yyleng); }
+<STRING><<EOF>>          { BEGIN(INITIAL); /*ошибка незакрытой строки*/ }
 
+<STRING_CONCATENATION>[ \t\r\n]+ {/* игнор белых разделителей */}
+<STRING_CONCATENATION>\"         { BEGIN(STRING); }
+<STRING_CONCATENATION>.|\n       {
+        
+        yyless(0);
+        BEGIN(INITIAL);
 
+        /*return TEXT; */
+}
+<STRING_CONCATENATION><<EOF>>    {
+        BEGIN(INITIAL);
+
+        /*return TEXT; */
+}
     // -~-~-~-~-~-~-~-~-~-~-~-~ остаточные проверки -~-~-~-~-~-~-~-~-~-~-~-~ //
 
 .                        {
