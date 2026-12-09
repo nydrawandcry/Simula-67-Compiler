@@ -12,14 +12,14 @@
 #include "parser.hpp"
 
 std::string buffer;
+int comment_start_line = 0; // строка начала комментария для вывода ошибки
 %}
 
     //состояния и шаблоны для лексем будут тут
 
 %x STRING
 %x STRING_CONCATENATION
-
-COMMENT                  "COMMENT"[^;]*";"
+%x COMMENT
 
 %%
 
@@ -27,9 +27,18 @@ COMMENT                  "COMMENT"[^;]*";"
 \n                       {/* мы делаем целое ничего (newlines) */}
 [ \t\r]+                 {/* мы делаем целое ничего (whitespaces) */}
 
-"!"[^;]*";"                {/* комментарий вида "comment: ! ... ;"*/}
-{COMMENT}                {/* комментарий вида"COMMENT ... ;" */}
-  
+        /*  -~-~-~-~-~-~-~-~-~-~-~-~-~-~ комментарии -~-~-~-~-~-~-~-~-~-~-~-~-~-~ */
+
+"!"                             { comment_start_line = yylineno; BEGIN(COMMENT); }
+"COMMENT"                       { comment_start_line = yylineno; BEGIN(COMMENT); }
+
+<COMMENT>[^;]+            { /* текст комментария игнорируем */ }
+<COMMENT>";"              { BEGIN(INITIAL); /* точка с запятой закрывает комментарий и съедается */ }
+<COMMENT><<EOF>>          {
+    fprintf(stderr, "Lexer error at line %d: unfinished comment\n", comment_start_line);
+    BEGIN(INITIAL);
+    return 0;
+}
 
     /* -~-~-~-~-~-~-~-~-~-~-~-~-~-~ KEYWORDS -~-~-~-~-~-~-~-~-~-~-~-~-~-~ */
 
@@ -258,7 +267,7 @@ COMMENT                  "COMMENT"[^;]*";"
 }
 
 <STRING_CONCATENATION>[ \t\r\n]+ {/* игнор белых разделителей */}
-<STRING_CONCATENATION>{COMMENT}  {/* игнор комментариев */}
+<STRING_CONCATENATION> /*{COMMENT}*/  {/* игнор комментариев */} /*ПЕРЕДЕЛАТЬ*/
 <STRING_CONCATENATION>\"         { BEGIN(STRING); }
 <STRING_CONCATENATION>.|\n       {
         
