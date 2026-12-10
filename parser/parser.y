@@ -43,6 +43,25 @@ void yyerror(const char *s);
 %token <sval> IDENTIFIER TEXT_LIT
 %token <ival> CHAR_LIT INT_LIT
 %token <rval> REAL_LIT LONG_REAL_LIT
+
+ // от менее приоритетных к более
+
+%nonassoc LOWER_THAN_ELSE
+%nonassoc ELSE
+
+%right ASSIGN REF_ASSIGN
+%left EQV
+%left IMP
+%left OR
+%left AND
+%right NOT
+%nonassoc EQ NE LT LE GT GE REF_EQ REF_NE IS IN
+%left '&'
+%left '+' '-'
+%left '*' '/' IDIV
+%right UPLUS UMINUS
+%right POW
+%left QUA '.' '(' '['
 %%
     // -~-~-~-~-~-~-~-~-~ RULES -~-~-~-~-~-~-~-~-~ //
 
