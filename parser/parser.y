@@ -1,13 +1,12 @@
 %{
 
 #include <stdio.h>
-  
-%}
+#include <iostream>
+#include <string>
 
-%code requires
-{
-  #include <string>
-}
+extern int yylex();
+void yyerror(const char *s);
+%}
 
 %union {
   long long ival;
@@ -16,9 +15,7 @@
 }
 
 %locations
-
-%define parse.error verbose
-%define parse.lac full
+%error-verbose
 
     // -~-~-~-~-~-~-~-~-~ TOKENS & TYPES -~-~-~-~-~-~-~-~-~ //
 
@@ -48,3 +45,10 @@
 %token <rval> REAL_LIT LONG_REAL_LIT
 %%
     // -~-~-~-~-~-~-~-~-~ RULES -~-~-~-~-~-~-~-~-~ //
+
+%%
+
+void yyerror(const char *s)
+{
+    std::cerr << "Syntax error at line " << yylloc.first_line << ": " << s << std::endl;
+}
