@@ -32,6 +32,7 @@ bool comment_from_string = false; // комментарий между стро�
 
 "!"                             { comment_start_line = yylineno; comment_from_string = false; BEGIN(COMMENT); }
 "COMMENT"                       { comment_start_line = yylineno; comment_from_string = false; BEGIN(COMMENT); }
+^"% "[^\n]*                     { /* однострочный комментарий % в начале строки (Directive line) */ }
 
 <COMMENT>[^;]+            { /* текст комментария игнорируем */ }
 <COMMENT>";"              {
