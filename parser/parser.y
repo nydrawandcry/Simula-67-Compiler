@@ -11,6 +11,7 @@
 
 %union {
   long long ival;
+  double rval;
   std::string* sval;
 }
 
@@ -45,8 +46,5 @@
 %token <sval> IDENTIFIER TEXT_LIT
 %token <ival> CHAR_LIT INT_LIT
 %token <rval> REAL_LIT LONG_REAL_LIT
-
-%destructor { delete $$; } <sval>
-
 %%
     // -~-~-~-~-~-~-~-~-~ RULES -~-~-~-~-~-~-~-~-~ //
