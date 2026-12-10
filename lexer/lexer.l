@@ -38,8 +38,8 @@ void checkLiteralLength(int length, int str);
 "!"                      { comment_start_line = yylineno; comment_from_string = false; BEGIN(COMMENT); }
 "COMMENT"                { comment_start_line = yylineno; comment_from_string = false; BEGIN(COMMENT); }
 
-<COMMENT>[^;]+            { /* текст комментария игнорируем */ }
-<COMMENT>";"              {
+<COMMENT>[^;]+           { /* текст комментария игнорируем */ }
+<COMMENT>";"             {
     /* если комментарий был начат между строками, то возвращаем состояние строки */
     if (comment_from_string) {
         BEGIN(STRING_CONCATENATION);
@@ -47,23 +47,22 @@ void checkLiteralLength(int length, int str);
         BEGIN(INITIAL);
     }
 }
-<COMMENT><<EOF>>          {
+<COMMENT><<EOF>>         {
     fprintf(stderr, "Lexer error at line %d: unfinished comment\n", comment_start_line);
-    BEGIN(INITIAL);
-    return 0;
+    exit(1);
 }
 
 <END_COMMENT>(";"|"WHEN"|"OTHERWISE"|"ELSE"|"END")    {
         BEGIN(INITIAL);
         yyless(0);
 }
-<END_COMMENT>[a-zA-Z0-9_]*         {
+<END_COMMENT>[a-zA-Z0-9_]*                            {
         /*скип слов в комментарии */
 }
-<END_COMMENT>(.|\n)                {
+<END_COMMENT>(.|\n)                                   {
         /*скип остальных символов комментария */
 }
-<END_COMMENT><<EOF>>               {
+<END_COMMENT><<EOF>>                                  {
         BEGIN(INITIAL);
         return 0;
 }
@@ -278,6 +277,7 @@ void checkLiteralLength(int length, int str);
     else
     {
         fprintf(stderr, "Lexer error at line %d: character code is out of range: %d\n", yylineno, code);
+        exit(1);
     }
 }
 
@@ -294,7 +294,7 @@ void checkLiteralLength(int length, int str);
        Long strings are included as a sequence of simple strings separated by token separators */
 <STRING>\n {
     fprintf(stderr, "Lexer error at line %d: newline in string (unfinished string)\n", yylineno - 1);
-    BEGIN(INITIAL);
+    exit(1);
 }
 <STRING>"!"[0-9]{1,3}"!" { /*корректный iso код */
     int code = atoi(yytext + 1);
@@ -319,8 +319,7 @@ void checkLiteralLength(int length, int str);
         "Lexer error at line %d: unfinished string\n",
         yylineno);
 
-        BEGIN(INITIAL); /*ошибка незакрытой строки*/ 
-        return 0;
+        exit(1); /*ошибка незакрытой строки*/ 
 }
 
 <STRING_CONCATENATION>[ \t\r\n]+ {/* игнор белых разделителей */}
@@ -345,6 +344,8 @@ void checkLiteralLength(int length, int str);
 
 .                        {
     fprintf(stderr, "Lexer error at line %d: unexpected symbol '%s'\n", yylineno, yytext);
+    
+    exit(1);
 }
 
 <<EOF>>                  {
