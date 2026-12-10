@@ -24,6 +24,7 @@ void checkLiteralLength(int length, int str);
 %x STRING
 %x STRING_CONCATENATION
 %x COMMENT
+%x END_COMMENT
 
 %%
 
@@ -52,6 +53,21 @@ void checkLiteralLength(int length, int str);
     return 0;
 }
 
+<END_COMMENT>(";"|"WHEN"|"OTHERWISE"|"ELSE"|"END")    {
+        BEGIN(INITIAL);
+        yyless(0);
+}
+<END_COMMENT>[a-zA-Z0-9_]*         {
+        /*скип слов в комментарии */
+}
+<END_COMMENT>(.|\n)                {
+        /*скип остальных символов комментария */
+}
+<END_COMMENT><<EOF>>               {
+        BEGIN(INITIAL);
+        return 0;
+}
+
     /* -~-~-~-~-~-~-~-~-~-~-~-~-~-~ KEYWORDS -~-~-~-~-~-~-~-~-~-~-~-~-~-~ */
 
         /* -~-~-~-~-~-~-~-~-~-~-~-~ циклы -~-~-~-~-~-~-~-~-~-~-~-~ */
@@ -71,7 +87,7 @@ void checkLiteralLength(int length, int str);
         /* -~-~-~-~-~-~-~-~-~-~ блоки кода -~-~-~-~-~-~-~-~-~-~ */
 
 "BEGIN"                  { return BEGIN_KW; }
-"END"                    { return END_KW; }
+"END"                    { return END_KW; BEGIN(END_COMMENT) }
 
         /* -~-~-~-~-~-~-~-~ безусловные переходы -~-~-~-~-~-~-~-~ */
 
