@@ -17,7 +17,9 @@ int comment_start_line = 0; // строка начала комментария 
 bool comment_from_string = false; // комментарий между строками
 
 void checkLiteralLength(int length, int str);
+
 long long toInt(std::string number);
+double toReal(std::string number);
 %}
 
     //состояния и шаблоны для лексем будут тут
@@ -25,6 +27,10 @@ long long toInt(std::string number);
        /* -~-~-~-~-~-~-~-~-~-~-~-~ NUMBERS -~-~-~-~-~-~-~-~-~-~-~-~ */
 DECIMAL_INT     [0-9][0-9_]*
 RADIX_INT       (2|4|8|16)[Rr][0-9A-Fa-f][0-9A-Fa-f_]*
+
+FRACTION        ({DECIMAL_INT})?"."{DECIMAL_INT}
+EXPONENT        "&"{1,2}[+-]?{DECIMAL_INT}
+REAL_NUMBER     ({FRACTION}({EXPONENT})?|({DECIMAL_INT})?{EXPONENT})
 
        /* -~-~-~-~-~-~-~-~-~-~-~- TEMPLATES -~-~-~-~-~-~-~-~-~-~-~- */
 %x STRING
@@ -92,7 +98,7 @@ RADIX_INT       (2|4|8|16)[Rr][0-9A-Fa-f][0-9A-Fa-f_]*
         /* -~-~-~-~-~-~-~-~-~-~ блоки кода -~-~-~-~-~-~-~-~-~-~ */
 
 "BEGIN"                  { return BEGIN_KW; }
-"END"                    { return END_KW; BEGIN(END_COMMENT) }
+"END"                    { BEGIN(END_COMMENT); return END_KW; }
 
         /* -~-~-~-~-~-~-~-~ безусловные переходы -~-~-~-~-~-~-~-~ */
 
@@ -245,25 +251,20 @@ RADIX_INT       (2|4|8|16)[Rr][0-9A-Fa-f][0-9A-Fa-f_]*
 
     /* -~-~-~-~-~-~-~-~-~-~-~-~ NUMERIC LITERALS -~-~-~-~-~-~-~-~-~-~-~-~ */
 
+{REAL_NUMBER}                                 {
+    checkLiteralLength(yyleng, yylineno);
+
+    yylval.rval = toReal(yytext);
+    
+    return REAL_LIT;
+}
+
 ({DECIMAL_INT}|{RADIX_INT})                   { 
     checkLiteralLength(yyleng, yylineno);
     
     yylval.ival = toInt(yytext);
 
-    return INT;
-}
-
-    /* TODO REAL-numbers (числа с плавающей точкой) */
-
-([0-9]+\.[0-9]+|\.[0-9]+)(&{1,2}[+-]?[0-9]+)?   { 
-        checkLiteralLength(yyleng, yylineno);
-
-        /* TODO return REAL; */
-}
-[0-9]+&{1,2}[+-]?[0-9]+                         {
-        checkLiteralLength(yyleng, yylineno);
-
-        /* TODO return REAL; */
+    return INT_LIT;
 }
 
     /* -~-~-~-~-~-~-~-~-~-~-~-~ CHARACTER LITERAL -~-~-~-~-~-~-~-~-~-~-~-~ */
@@ -399,6 +400,41 @@ long long toInt(std::string number)
     {
         fprintf(stderr, 
         "Lexer error at line %d: invalid integer %s\n",
+        yylineno, yytext);
+
+        exit(1);
+    }
+
+    return value;
+}
+
+double toReal(std::string number)
+{
+    std::erase(number, '_');
+
+    size_t expPos = number.find('&');
+
+    if(expPos != std::string::npos)
+    {
+        if(number[expPos + 1] == '&')
+        {
+             number.erase(expPos, 1);
+        }
+        number[expPos] = 'e';
+
+        if(expPos == 0)
+        {
+             number.insert(0, "1");   
+        }
+    }
+
+    size_t position;
+    double value = std::stod(number, &position);
+
+    if (position != number.size())
+    {
+        fprintf(stderr, 
+        "Lexer error at line %d: invalid real %s\n",
         yylineno, yytext);
 
         exit(1);
