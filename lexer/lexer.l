@@ -12,8 +12,11 @@
 #include "parser.hpp"
 
 std::string buffer;
+
 int comment_start_line = 0; // строка начала комментария для вывода ошибки
 bool comment_from_string = false; // комментарий между строками
+
+void checkLiteralLength(int length, int str);
 %}
 
     //состояния и шаблоны для лексем будут тут
@@ -123,11 +126,11 @@ bool comment_from_string = false; // комментарий между стро�
 
         /* -~-~-~-~-~-~-~-~- словесные операторы сравнения -~-~-~-~-~-~-~-~ */
 
-"=" |"EQ"                { return EQ; }
+"="|"EQ"                 { return EQ; }
 ">="|"GE"                { return GE; }
-">" |"GT"                { return GT; }
+">"|"GT"                 { return GT; }
 "<="|"LE"                { return LE; }
-"<" |"LT"                { return LT; }
+"<"|"LT"                 { return LT; }
 "<>"|"NE"                { return NE; }
 
         /* -~-~-~-~-~-~-~-~-~- манипуляции c объектами -~-~-~-~-~-~-~-~-~- */
@@ -208,6 +211,8 @@ bool comment_from_string = false; // комментарий между стро�
     /* -~-~-~-~-~-~-~-~-~-~-~-~ IDENTIFIERS  -~-~-~-~-~-~-~-~-~-~-~-~ */
 
 [a-zA-Z][a-zA-Z0-9_]*    {
+    checkLiteralLength(yyleng, yylineno);
+
     for(char* p = yytext; *p != '\0'; p++)
     {
         *p = tolower(*p);
@@ -220,15 +225,25 @@ bool comment_from_string = false; // комментарий между стро�
     /* -~-~-~-~-~-~-~-~-~-~-~-~ NUMERIC LITERALS -~-~-~-~-~-~-~-~-~-~-~-~ */
 
 [0-9]+                   { 
+    checkLiteralLength(yyleng, yylineno);
+    
     yylval.ival = atoll(yytext);
 
-    /* TODO return INT; */
+    return INT;
 }
 
     /* TODO REAL-numbers (числа с плавающей точкой) */
 
-([0-9]+\.[0-9]+|\.[0-9]+)(&{1,2}[+-]?[0-9]+)?   {  }
-[0-9]+&{1,2}[+-]?[0-9]+                         {  }
+([0-9]+\.[0-9]+|\.[0-9]+)(&{1,2}[+-]?[0-9]+)?   { 
+        checkLiteralLength(yyleng, yylineno);
+
+        /* TODO return REAL; */
+}
+[0-9]+&{1,2}[+-]?[0-9]+                         {
+        checkLiteralLength(yyleng, yylineno);
+
+        /* TODO return REAL; */
+}
 
     /* -~-~-~-~-~-~-~-~-~-~-~-~ CHARACTER LITERAL -~-~-~-~-~-~-~-~-~-~-~-~ */
 
@@ -306,3 +321,14 @@ bool comment_from_string = false; // комментарий между стро�
 %%
 
 //функции для работы лексера
+void checkLiteralLength(int length, int str)
+{
+    if(length > 72) /* No lexical token may consist of more than 72 characters. */
+    {
+        fprintf(stderr, 
+        "Lexer error at line %d: literal length is out of range\n",
+        str);
+
+        exit(1);
+    }
+}
