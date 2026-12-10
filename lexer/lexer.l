@@ -102,7 +102,9 @@ REAL_NUMBER     ({FRACTION}({EXPONENT})?|({DECIMAL_INT})?{EXPONENT})
 
         /* -~-~-~-~-~-~-~-~ безусловные переходы -~-~-~-~-~-~-~-~ */
 
-"GOTO"|"GO"[ \t\r\n]+"TO"/[^a-zA-Z0-9_]   { return GOTO; }
+"GOTO"                   { return GOTO; }
+"GO"                     { return GO; }
+"TO"                     { return TO; }
 
         /* -~-~-~-~-~-~-~-~-~-~- типы данных -~-~-~-~-~-~-~-~-~-~- */
 
@@ -145,11 +147,11 @@ REAL_NUMBER     ({FRACTION}({EXPONENT})?|({DECIMAL_INT})?{EXPONENT})
         /* -~-~-~-~-~-~-~-~-~-~- логические операции -~-~-~-~-~-~-~-~-~-~ */
 
 
-"AND"|"AND"[ \t\r\n]+"THEN"/[^a-zA-Z0-9_]   { return AND; }
-"OR"|"OR"[ \t\r\n]+"ELSE"/[^a-zA-Z0-9_]     { return OR; }
-"EQV"                                       { return EQV; }
-"NOT"                                       { return NOT; }
-"IMP"                                       { return IMP; }
+"AND"                    { return AND; }
+"OR"                     { return OR; }
+"EQV"                    { return EQV; }
+"NOT"                    { return NOT; }
+"IMP"                    { return IMP; }
 
         /* -~-~-~-~-~-~-~-~- словесные операторы сравнения -~-~-~-~-~-~-~-~ */
 
@@ -336,7 +338,7 @@ REAL_NUMBER     ({FRACTION}({EXPONENT})?|({DECIMAL_INT})?{EXPONENT})
     BEGIN(COMMENT);
 }
 <STRING_CONCATENATION>\"         { BEGIN(STRING); }
-<STRING_CONCATENATION>.|\n       {
+<STRING_CONCATENATION>([a-zA-Z][a-zA-Z0-9_]*|.|\n)       {
         yyless(0);
         BEGIN(INITIAL);
         yylval.sval = new std::string(buffer);
