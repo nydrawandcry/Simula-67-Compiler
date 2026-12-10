@@ -184,6 +184,32 @@ param_spec
     | SWITCH id_list
     ;
 
+/* (5.5) объявление класса и одиночного наследования
+   main-part = class id [ (params); [specs;] ] ; [protection;] [virtual:] body
+   параметры после имени класса - параметры конструктора
+   stmt - код конструктора */
+class_decl
+    : CLASS IDENTIFIER opt_formal_params ';' opt_param_specs opt_protection_part opt_virtual_part stmt
+    | IDENTIFIER CLASS IDENTIFIER opt_formal_params ';' opt_param_specs opt_protection_part opt_virtual_part stmt
+    ;
+
+/* (5.5.1) доступ к полям класса (HIDDEN, PROTECTED) */
+opt_protection_part
+    : /* empty */
+    | opt_protection_part protection_spec ';'
+    ;
+
+/* hidden - отдельно может писаться только в подклассе? чтобы скрыть протектед поле родителя от дальнейший потомков
+   protected - закрывает доступ извне, разрешает в самом классе и потомках
+   hidden protected - нельзя снаружи и внутри */
+protection_spec
+    : HIDDEN id_list
+    | PROTECTED id_list
+    | HIDDEN PROTECTED id_list
+    | PROTECTED HIDDEN id_list
+    ;
+
+
 stmt
     : /* empty (dummy) */
     | block
