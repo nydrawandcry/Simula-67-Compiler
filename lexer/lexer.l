@@ -323,7 +323,7 @@ void checkLiteralLength(int length, int str);
 }
 
 <STRING_CONCATENATION>[ \t\r\n]+ {/* игнор белых разделителей */}
-<STRING_CONCATENATION>"!"        {
+<STRING_CONCATENATION>("!"|"COMMENT")        {
     comment_start_line = yylineno;
     comment_from_string = true;
     BEGIN(COMMENT);
