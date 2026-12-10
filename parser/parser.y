@@ -103,6 +103,52 @@ decl
     | class_decl
     ;
 
+type
+    : BOOLEAN
+    | INTEGER
+    | SHORT INTEGER
+    | REAL
+    | LONG REAL
+    | CHARACTER
+    | TEXT
+    | REF '(' IDENTIFIER ')'
+    ;
+
+var_decl
+    : type id_list
+    ;
+
+// объявление переменных (5.1)
+id_list
+    : IDENTIFIER
+    | id_list ',' IDENTIFIER
+    ;
+
+/* TYPE ARRAY a, b(1:10, 1:20); (два двумерных массива) (5.2)
+   если тип не указан массив считается REAL. */
+array_decl
+    : type ARRAY array_segment_list
+    | ARRAY array_segment_list
+    ;
+
+array_segment_list
+    : array_segment
+    | array_segment_list ',' array_segment
+    ;
+
+array_segment
+    : id_list '(' bound_pair_list ')'
+    ;
+
+bound_pair_list
+    : bound_pair
+    | bound_pair_list ',' bound_pair
+    ;
+
+bound_pair
+    : expr ':' expr
+    ;
+
 stmt
     : /* empty (dummy) */
     | block
