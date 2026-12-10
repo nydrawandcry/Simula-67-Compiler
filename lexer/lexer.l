@@ -264,7 +264,12 @@ bool comment_from_string = false; // комментарий между стро�
 
 <STRING>\"\"             { buffer += '"'; }
 <STRING>\"               { BEGIN(STRING_CONCATENATION); /* вдруг склейка? */ }
-<STRING>\n               { buffer += '\n'; }
+    /* A simple string must be contained within a single program line.
+       Long strings are included as a sequence of simple strings separated by token separators */
+<STRING>\n {
+    fprintf(stderr, "Lexer error at line %d: newline in string (unfinished string)\n", yylineno - 1);
+    BEGIN(INITIAL);
+}
 <STRING>[^\"\n]+         { buffer.append(yytext, yyleng); }
 <STRING><<EOF>>          {
         fprintf(stderr, 
