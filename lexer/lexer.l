@@ -296,7 +296,24 @@ void checkLiteralLength(int length, int str);
     fprintf(stderr, "Lexer error at line %d: newline in string (unfinished string)\n", yylineno - 1);
     BEGIN(INITIAL);
 }
-<STRING>[^\"\n]+         { buffer.append(yytext, yyleng); }
+<STRING>"!"[0-9]{1,3}"!" { /*корректный iso код */
+    int code = atoi(yytext + 1);
+    if(code <= 255)
+    {
+        buffer += (char)code;
+    }
+    else
+    {
+        buffer.append(yytext, yyleng);
+    } 
+}
+<STRING>"!"[0-9]{4,}"!"  { /*некорректный iso код (превышено колво цифр в коде (больше 3)) */
+        buffer.append(yytext, yyleng); //поэтому просто добавляем содержимое как обычные символы
+}
+<STRING>"!"              {
+        buffer += '!';
+}
+<STRING>[^\"!\n]+        { buffer.append(yytext, yyleng); }
 <STRING><<EOF>>          {
         fprintf(stderr, 
         "Lexer error at line %d: unfinished string\n",
