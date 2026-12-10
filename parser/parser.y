@@ -65,6 +65,57 @@ void yyerror(const char *s);
 %%
     // -~-~-~-~-~-~-~-~-~ RULES -~-~-~-~-~-~-~-~-~ //
 
+/* (6.2)
+   считаем что вся программа в одном файле поэтому не учитываем external */
+program
+    : block opt_semi
+    ;
+
+opt_semi
+    : /* empty */
+    | ';'
+    ;
+
+/* 4.9 - 4.11
+   сначала идут все объявления, если они есть
+   затем стейтменты */
+block
+    : BEGIN_KW stmt_list END_KW
+    | BEGIN_KW decl_list ';' stmt_list END_KW
+    ;
+
+decl_list
+    : decl
+    | decl_list ';' decl
+    ;
+
+stmt_list
+    : stmt
+    | stmt_list ';' stmt
+    ;
+
+/* все кроме external */
+decl
+    : var_decl
+    | array_decl
+    | switch_decl
+    | proc_decl
+    | class_decl
+    ;
+
+stmt
+    : /* empty (dummy) */
+    | block
+    | if_stmt
+    | while_stmt
+    | for_stmt
+    | GOTO expr
+    | IDENTIFIER ':' stmt
+    | assign_stmt
+    | postfix_expr
+    | NEW IDENTIFIER
+    ;
+
 %%
 
 void yyerror(const char *s)
