@@ -149,6 +149,41 @@ bound_pair
     : expr ':' expr
     ;
 
+// (5.3)
+switch_decl
+    : SWITCH IDENTIFIER ASSIGN arg_list
+    ;
+
+/* (5.4) объявление процедуры / функции
+   типы параметров пишутся после ';' */
+proc_decl
+    : type PROCEDURE IDENTIFIER opt_formal_params ';' opt_param_specs stmt
+    | PROCEDURE IDENTIFIER opt_formal_params ';' opt_param_specs stmt
+    ;
+
+opt_formal_params
+    : /* empty */
+    | '(' id_list ')'
+    ;
+
+opt_param_specs
+    : /* empty */
+    | opt_param_specs param_spec ';'
+    ;
+
+// 5.4
+param_spec
+    : type id_list
+    | VALUE id_list
+    | NAME id_list
+    | ARRAY id_list
+    | type ARRAY id_list
+    | PROCEDURE id_list
+    | type PROCEDURE id_list
+    | LABEL id_list
+    | SWITCH id_list
+    ;
+
 stmt
     : /* empty (dummy) */
     | block
