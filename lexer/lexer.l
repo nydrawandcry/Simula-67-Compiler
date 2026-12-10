@@ -30,9 +30,9 @@ bool comment_from_string = false; // комментарий между стро�
 
         /*  -~-~-~-~-~-~-~-~-~-~-~-~-~-~ комментарии -~-~-~-~-~-~-~-~-~-~-~-~-~-~ */
 
-"!"                             { comment_start_line = yylineno; comment_from_string = false; BEGIN(COMMENT); }
-"COMMENT"                       { comment_start_line = yylineno; comment_from_string = false; BEGIN(COMMENT); }
-^"% "[^\n]*                     { /* однострочный комментарий % в начале строки (Directive line) */ }
+^"% "[^\n]*              { /* однострочный комментарий % в начале строки (Directive line) */ }
+"!"                      { comment_start_line = yylineno; comment_from_string = false; BEGIN(COMMENT); }
+"COMMENT"                { comment_start_line = yylineno; comment_from_string = false; BEGIN(COMMENT); }
 
 <COMMENT>[^;]+            { /* текст комментария игнорируем */ }
 <COMMENT>";"              {
@@ -53,118 +53,116 @@ bool comment_from_string = false; // комментарий между стро�
 
         /* -~-~-~-~-~-~-~-~-~-~-~-~ циклы -~-~-~-~-~-~-~-~-~-~-~-~ */
 
-"WHILE"                  {}
-"FOR"                    {}
-"UNTIL"                  {}
-"STEP"                   {}
-"DO"                     {}
+"WHILE"                  { return WHILE; }
+"FOR"                    { return FOR; }
+"UNTIL"                  { return UNTIL; }
+"STEP"                   { return STEP; }
+"DO"                     { return DO; }
 
         /* -~-~-~-~-~-~-~-~ условные конструкции -~-~-~-~-~-~-~-~ */
 
-"IF"                     {}
-"ELSE"                   {}
-"THEN"                   {}
+"IF"                     { return IF; }
+"ELSE"                   { return ELSE; }
+"THEN"                   { return THEN; }
 
         /* -~-~-~-~-~-~-~-~-~-~ блоки кода -~-~-~-~-~-~-~-~-~-~ */
 
-"BEGIN"                  {}
-"END"                    {}
+"BEGIN"                  { return BEGIN_KW; }
+"END"                    { return END_KW; }
 
         /* -~-~-~-~-~-~-~-~ безусловные переходы -~-~-~-~-~-~-~-~ */
 
-"GO"                     {}
-"TO"                     {}
-"GOTO"                   {}
+"GOTO"|"GO"[ \t\r\n]+"TO"/[^a-zA-Z0-9_]   { return GOTO; }
 
         /* -~-~-~-~-~-~-~-~-~-~- типы данных -~-~-~-~-~-~-~-~-~-~- */
 
-"BOOLEAN"                {}
-"INTEGER"                {}
-"REAL"                   {}
-"REF"                    {}
-"CHARACTER"              {}
-"TEXT"                   {}
+"BOOLEAN"                { return BOOLEAN; }
+"INTEGER"                { return INTEGER; }
+"REAL"                   { return REAL; }
+"REF"                    { return REF; }
+"CHARACTER"              { return CHARACTER; }
+"TEXT"                   { return TEXT; }
 
         /* -~-~-~-~-~-~-~-~-~-~- модификаторы типов -~-~-~-~-~-~-~-~-~-~- */
 
-"SHORT"                  {}
-"LONG"                   {}
+"SHORT"                  { return SHORT; }
+"LONG"                   { return LONG; }
 
         /* -~-~-~-~-~-~-~-~- объявления и спецификации -~-~-~-~-~-~-~-~- */
 
-"ARRAY"                  {}
-"CLASS"                  {}
-"SWITCH"                 {}
-"PROCEDURE"              {}
-"LABEL"                  {}
-"EXTERNAL"               {}
+"ARRAY"                  { return ARRAY; }
+"CLASS"                  { return CLASS; }
+"SWITCH"                 { return SWITCH; }
+"PROCEDURE"              { return PROCEDURE; }
+"LABEL"                  { return LABEL; }
+"EXTERNAL"               { return EXTERNAL; }
 
         /* -~-~-~-~-~-~-~-~-~-~- передача параметров -~-~-~-~-~-~-~-~-~-~- */
 
-"VALUE"                  {}
-"NAME"                   {}
+"VALUE"                  { return VALUE; }
+"NAME"                   { return NAME; }
 
         /* -~-~-~-~-~-~-~-~-~-~ логические константы -~-~-~-~-~-~-~-~-~-~ */
 
-"TRUE"                   {}
-"FALSE"                  {}
+"TRUE"                   { return TRUE; }
+"FALSE"                  { return FALSE; }
 
         /* -~-~-~-~-~-~-~-~-~-~- константы ссылочные -~-~-~-~-~-~-~-~-~-~- */
 
-"NONE"                   {}
-"NOTEXT"                 {}
+"NONE"                   { return NONE; }
+"NOTEXT"                 { return NOTEXT; }
 
         /* -~-~-~-~-~-~-~-~-~-~- логические операции -~-~-~-~-~-~-~-~-~-~ */
 
-"AND"                    {}
-"OR"                     {}
-"EQV"                    {}
-"NOT"                    {}
-"IMP"                    {}
 
+"AND"|"AND"[ \t\r\n]+"THEN"/[^a-zA-Z0-9_]   { return AND; }
+"OR"|"OR"[ \t\r\n]+"ELSE"/[^a-zA-Z0-9_]     { return OR; }
+"EQV"                                       { return EQV; }
+"NOT"                                       { return NOT; }
+"IMP"                                       { return IMP; }
 
         /* -~-~-~-~-~-~-~-~- словесные операторы сравнения -~-~-~-~-~-~-~-~ */
 
-"=" |"EQ"                {}
-">="|"GE"                {}
-">" |"GT"                {}
-"<="|"LE"                {}
-"<" |"LT"                {}
-"<>"|"NE"                {}
+"=" |"EQ"                { return EQ; }
+">="|"GE"                { return GE; }
+">" |"GT"                { return GT; }
+"<="|"LE"                { return LE; }
+"<" |"LT"                { return LT; }
+"<>"|"NE"                { return NE; }
 
         /* -~-~-~-~-~-~-~-~-~- манипуляции c объектами -~-~-~-~-~-~-~-~-~- */
 
-"THIS"                   {}
-"NEW"                    {}
+"THIS"                   { return THIS; }
+"NEW"                    { return NEW; }
 
         /* -~-~-~-~-~-~-~-~- операции над типами объектов -~-~-~-~-~-~-~-~- */
 
-"IN"                     {}
-"IS"                     {}
-"QUA"                    {}
+"IN"                     { return IN; }
+"IS"                     { return IS; }
+"QUA"                    { return QUA; }
 
         /* -~-~-~-~-~-~-~-~-~-~- инспекция объектов -~-~-~-~-~-~-~-~-~-~- */
 
-"INSPECT"                {}
-"WHEN"                   {}
-"OTHERWISE"              {}
+"INSPECT"                { return INSPECT; }
+"WHEN"                   { return WHEN; }
+"OTHERWISE"              { return OTHERWISE; }
 
         /* -~-~-~-~-~-~-~- работа классов и наследование -~-~-~-~-~-~-~- */
 
-"PROTECTED"              {}
-"VIRTUAL"                {}
-"HIDDEN"                 {}
-"INNER"                  {}
+"PROTECTED"              { return PROTECTED; }
+"VIRTUAL"                { return VIRTUAL; }
+"HIDDEN"                 { return HIDDEN; }
+"INNER"                  { return INNER; }
 
         /* -~-~-~-~-~-~- дискретно событийное моделирование -~-~-~-~-~-~- */
 
-"BEFORE"                 {}
-"ACTIVATE"               {}
-"AFTER"                  {}
-"AT"                     {}
-"DELAY"                  {}
-"PRIOR"                  {}
-"REACTIVATE"             {}
+"BEFORE"                 { return BEFORE; }
+"ACTIVATE"               { return ACTIVATE; }
+"AFTER"                  { return AFTER; }
+"AT"                     { return AT; }
+"DELAY"                  { return DELAY; }
+"PRIOR"                  { return PRIOR; }
+"REACTIVATE"             { return REACTIVATE; }
 
     /* -~-~-~-~-~-~-~-~-~-~-~-~ STRING LITERALS -~-~-~-~-~-~-~-~-~-~-~-~ */
 
@@ -178,33 +176,34 @@ bool comment_from_string = false; // комментарий между стро�
 
         /* -~-~-~-~-~-~-~-~-~- сравнение ссылок -~-~-~-~-~-~-~-~-~-~- */
 
-"=="                     {}
-"=/="                    {}
+"=="                     { return REF_EQ; }
+"=/="                    { return REF_NE; }
 
         /* -~-~-~-~-~-~-~-~-~-~- присваивание и копирование -~-~-~-~-~-~-~-~-~-~- */
 
-":="                     {}
-":-"                     {}
+":="                     { return ASSIGN; }
+":-"                     { return REF_ASSIGN; }
 
         /* -~-~-~-~-~-~-~- арифметические операции  -~-~-~-~-~-~-~- */
 
-"+"                      {}
-"-"                      {}
-"*"                      {}
-"/"                      {}
-"//"                     {}
-"**"                     {}
+"+"                      { return '+'; }
+"-"                      { return '-'; }
+"*"                      { return '*'; }
+"/"                      { return '/'; }
+"//"                     { return IDIV; }
+"**"                     { return POW; }
+"&"                      { return '&'; }
 
         /* -~-~-~-~-~-~-~-~-~-~- разделители  -~-~-~-~-~-~-~-~-~-~- */
 
-"("                      {}
-")"                      {}
-"["                      {}
-"]"                      {}
-";"                      {}
-","                      {}
-":"                      {}
-"."                      {}
+"("                      { return '('; }
+")"                      { return ')'; }
+"["                      { return '['; }
+"]"                      { return ']'; }
+";"                      { return ';'; }
+","                      { return ','; }
+":"                      { return ':'; }
+"."                      { return '.'; }
 
     /* -~-~-~-~-~-~-~-~-~-~-~-~ IDENTIFIERS  -~-~-~-~-~-~-~-~-~-~-~-~ */
 
@@ -214,30 +213,28 @@ bool comment_from_string = false; // комментарий между стро�
         *p = tolower(*p);
     }
 
-    yylval.sval = strdup(yytext); /* освобождение памяти будет в парсере */
-
-    /* return IDENTIFIER; */
+    yylval.sval = new std::string(yytext);
+    return IDENTIFIER;
 }
 
     /* -~-~-~-~-~-~-~-~-~-~-~-~ NUMERIC LITERALS -~-~-~-~-~-~-~-~-~-~-~-~ */
 
 [0-9]+                   { 
     yylval.ival = atoll(yytext);
-    
-    /* return INT; */
+
+    /* TODO return INT; */
 }
 
-    /* REAL-numbers (числа с плавающей точкой) */
+    /* TODO REAL-numbers (числа с плавающей точкой) */
 
 ([0-9]+\.[0-9]+|\.[0-9]+)(&{1,2}[+-]?[0-9]+)?   {  }
 [0-9]+&{1,2}[+-]?[0-9]+                         {  }
 
     /* -~-~-~-~-~-~-~-~-~-~-~-~ CHARACTER LITERAL -~-~-~-~-~-~-~-~-~-~-~-~ */
 
-'''                      { /* отдельное правило для символьной константы - черточки */
-    yylval.ival = '\''; /* экранирование черточки */
-
-    /* return CHARACTER; */
+'''                      {
+    yylval.ival = '\'';
+    return CHAR_LIT;
 }
 
 '![0-9]{1,3}!'           { /* запись через числовой код */
@@ -245,23 +242,17 @@ bool comment_from_string = false; // комментарий между стро�
     if(code <= 255)
     {
         yylval.ival = code;
-        /* return CHARACTER; */
+        return CHAR_LIT;
     }
     else
     {
-        fprintf(stderr, 
-        "Lexer error at line %d: character code is out of range: %d\n",
-        yylineno,
-        code);
-
-        exit(1);
+        fprintf(stderr, "Lexer error at line %d: character code is out of range: %d\n", yylineno, code);
     }
 }
 
-'[^']'                   {
+'[^'\n]'                 {
     yylval.ival = yytext[1];
-
-    /* return CHARACTER; */
+    return CHAR_LIT;
 }
 
     /* -~-~-~-~-~-~-~-~-~-~-~-~ STRINGS -~-~-~-~-~-~-~-~-~-~-~-~ */
@@ -281,6 +272,7 @@ bool comment_from_string = false; // комментарий между стро�
         yylineno);
 
         BEGIN(INITIAL); /*ошибка незакрытой строки*/ 
+        return 0;
 }
 
 <STRING_CONCATENATION>[ \t\r\n]+ {/* игнор белых разделителей */}
@@ -291,24 +283,20 @@ bool comment_from_string = false; // комментарий между стро�
 }
 <STRING_CONCATENATION>\"         { BEGIN(STRING); }
 <STRING_CONCATENATION>.|\n       {
-        
         yyless(0);
         BEGIN(INITIAL);
-
-        /*return TEXT; */
+        yylval.sval = new std::string(buffer);
+        return TEXT_LIT;
 }
 <STRING_CONCATENATION><<EOF>>    {
         BEGIN(INITIAL);
-
-        /*return TEXT; */
+        yylval.sval = new std::string(buffer);
+        return TEXT_LIT;
 }
     /* -~-~-~-~-~-~-~-~-~-~-~-~ остаточные проверки -~-~-~-~-~-~-~-~-~-~-~-~ */
 
 .                        {
-    fprintf(stderr, 
-        "Lexer error at line %d: unexpected symbol '%s'\n",
-        yylineno,
-        yytext);
+    fprintf(stderr, "Lexer error at line %d: unexpected symbol '%s'\n", yylineno, yytext);
 }
 
 <<EOF>>                  {
