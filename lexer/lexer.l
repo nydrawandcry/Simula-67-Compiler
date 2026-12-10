@@ -13,6 +13,7 @@
 
 std::string buffer;
 int comment_start_line = 0; // строка начала комментария для вывода ошибки
+bool comment_from_string = false; // комментарий между строками
 %}
 
     //состояния и шаблоны для лексем будут тут
@@ -29,11 +30,18 @@ int comment_start_line = 0; // строка начала комментария 
 
         /*  -~-~-~-~-~-~-~-~-~-~-~-~-~-~ комментарии -~-~-~-~-~-~-~-~-~-~-~-~-~-~ */
 
-"!"                             { comment_start_line = yylineno; BEGIN(COMMENT); }
-"COMMENT"                       { comment_start_line = yylineno; BEGIN(COMMENT); }
+"!"                             { comment_start_line = yylineno; comment_from_string = false; BEGIN(COMMENT); }
+"COMMENT"                       { comment_start_line = yylineno; comment_from_string = false; BEGIN(COMMENT); }
 
 <COMMENT>[^;]+            { /* текст комментария игнорируем */ }
-<COMMENT>";"              { BEGIN(INITIAL); /* точка с запятой закрывает комментарий и съедается */ }
+<COMMENT>";"              {
+    /* если комментарий был начат между строками, то возвращаем состояние строки */
+    if (comment_from_string) {
+        BEGIN(STRING_CONCATENATION);
+    } else {
+        BEGIN(INITIAL);
+    }
+}
 <COMMENT><<EOF>>          {
     fprintf(stderr, "Lexer error at line %d: unfinished comment\n", comment_start_line);
     BEGIN(INITIAL);
@@ -267,7 +275,11 @@ int comment_start_line = 0; // строка начала комментария 
 }
 
 <STRING_CONCATENATION>[ \t\r\n]+ {/* игнор белых разделителей */}
-<STRING_CONCATENATION> /*{COMMENT}*/  {/* игнор комментариев */} /*ПЕРЕДЕЛАТЬ*/
+<STRING_CONCATENATION>"!"        {
+    comment_start_line = yylineno;
+    comment_from_string = true;
+    BEGIN(COMMENT);
+}
 <STRING_CONCATENATION>\"         { BEGIN(STRING); }
 <STRING_CONCATENATION>.|\n       {
         
