@@ -17,10 +17,16 @@ int comment_start_line = 0; // строка начала комментария 
 bool comment_from_string = false; // комментарий между строками
 
 void checkLiteralLength(int length, int str);
+long long toInt(std::string number);
 %}
 
     //состояния и шаблоны для лексем будут тут
 
+       /* -~-~-~-~-~-~-~-~-~-~-~-~ NUMBERS -~-~-~-~-~-~-~-~-~-~-~-~ */
+DECIMAL_INT     [0-9][0-9_]*
+RADIX_INT       (2|4|8|16)[Rr][0-9A-Fa-f][0-9A-Fa-f_]*
+
+       /* -~-~-~-~-~-~-~-~-~-~-~- TEMPLATES -~-~-~-~-~-~-~-~-~-~-~- */
 %x STRING
 %x STRING_CONCATENATION
 %x COMMENT
@@ -239,10 +245,10 @@ void checkLiteralLength(int length, int str);
 
     /* -~-~-~-~-~-~-~-~-~-~-~-~ NUMERIC LITERALS -~-~-~-~-~-~-~-~-~-~-~-~ */
 
-[0-9]+                   { 
+({DECIMAL_INT}|{RADIX_INT})                   { 
     checkLiteralLength(yyleng, yylineno);
     
-    yylval.ival = atoll(yytext);
+    yylval.ival = toInt(yytext);
 
     return INT;
 }
@@ -365,4 +371,38 @@ void checkLiteralLength(int length, int str)
 
         exit(1);
     }
+}
+
+long long toInt(std::string number)
+{
+    std::erase(number, '_');
+    
+    int base = 10;
+
+    size_t r = number.find('R');
+
+    if(r == std::string::npos)
+    {
+        r = number.find('r');
+    }
+
+    if(r != std::string::npos)
+    {
+        base = std::stoi(number.substr(0,r));
+        number.erase(0, r + 1);
+    }
+
+    size_t position;
+    long long value = std::stoll(number, &position, base);
+
+    if(position != number.size())
+    {
+        fprintf(stderr, 
+        "Lexer error at line %d: invalid integer %s\n",
+        yylineno, yytext);
+
+        exit(1);
+    }
+
+    return value;
 }
