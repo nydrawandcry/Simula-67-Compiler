@@ -17,10 +17,22 @@ int comment_start_line = 0; // строка начала комментария 
 bool comment_from_string = false; // комментарий между строками
 
 void checkLiteralLength(int length, int str);
+
+long long toInt(std::string number);
+double toReal(std::string number);
 %}
 
     //состояния и шаблоны для лексем будут тут
 
+       /* -~-~-~-~-~-~-~-~-~-~-~-~ NUMBERS -~-~-~-~-~-~-~-~-~-~-~-~ */
+DECIMAL_INT     [0-9][0-9_]*
+RADIX_INT       (2|4|8|16)[Rr][0-9A-Fa-f][0-9A-Fa-f_]*
+
+FRACTION        ({DECIMAL_INT})?"."{DECIMAL_INT}
+EXPONENT        "&"{1,2}[+-]?{DECIMAL_INT}
+REAL_NUMBER     ({FRACTION}({EXPONENT})?|({DECIMAL_INT})?{EXPONENT})
+
+       /* -~-~-~-~-~-~-~-~-~-~-~- TEMPLATES -~-~-~-~-~-~-~-~-~-~-~- */
 %x STRING
 %x STRING_CONCATENATION
 %x COMMENT
@@ -38,8 +50,8 @@ void checkLiteralLength(int length, int str);
 "!"                      { comment_start_line = yylineno; comment_from_string = false; BEGIN(COMMENT); }
 "COMMENT"                { comment_start_line = yylineno; comment_from_string = false; BEGIN(COMMENT); }
 
-<COMMENT>[^;]+            { /* текст комментария игнорируем */ }
-<COMMENT>";"              {
+<COMMENT>[^;]+           { /* текст комментария игнорируем */ }
+<COMMENT>";"             {
     /* если комментарий был начат между строками, то возвращаем состояние строки */
     if (comment_from_string) {
         BEGIN(STRING_CONCATENATION);
@@ -47,23 +59,22 @@ void checkLiteralLength(int length, int str);
         BEGIN(INITIAL);
     }
 }
-<COMMENT><<EOF>>          {
+<COMMENT><<EOF>>         {
     fprintf(stderr, "Lexer error at line %d: unfinished comment\n", comment_start_line);
-    BEGIN(INITIAL);
-    return 0;
+    exit(1);
 }
 
 <END_COMMENT>(";"|"WHEN"|"OTHERWISE"|"ELSE"|"END")    {
         BEGIN(INITIAL);
         yyless(0);
 }
-<END_COMMENT>[a-zA-Z0-9_]*         {
+<END_COMMENT>[a-zA-Z0-9_]*                            {
         /*скип слов в комментарии */
 }
-<END_COMMENT>(.|\n)                {
+<END_COMMENT>(.|\n)                                   {
         /*скип остальных символов комментария */
 }
-<END_COMMENT><<EOF>>               {
+<END_COMMENT><<EOF>>                                  {
         BEGIN(INITIAL);
         return 0;
 }
@@ -87,11 +98,13 @@ void checkLiteralLength(int length, int str);
         /* -~-~-~-~-~-~-~-~-~-~ блоки кода -~-~-~-~-~-~-~-~-~-~ */
 
 "BEGIN"                  { return BEGIN_KW; }
-"END"                    { return END_KW; BEGIN(END_COMMENT) }
+"END"                    { BEGIN(END_COMMENT); return END_KW; }
 
         /* -~-~-~-~-~-~-~-~ безусловные переходы -~-~-~-~-~-~-~-~ */
 
-"GOTO"|"GO"[ \t\r\n]+"TO"/[^a-zA-Z0-9_]   { return GOTO; }
+"GOTO"                   { return GOTO; }
+"GO"                     { return GO; }
+"TO"                     { return TO; }
 
         /* -~-~-~-~-~-~-~-~-~-~- типы данных -~-~-~-~-~-~-~-~-~-~- */
 
@@ -134,11 +147,11 @@ void checkLiteralLength(int length, int str);
         /* -~-~-~-~-~-~-~-~-~-~- логические операции -~-~-~-~-~-~-~-~-~-~ */
 
 
-"AND"|"AND"[ \t\r\n]+"THEN"/[^a-zA-Z0-9_]   { return AND; }
-"OR"|"OR"[ \t\r\n]+"ELSE"/[^a-zA-Z0-9_]     { return OR; }
-"EQV"                                       { return EQV; }
-"NOT"                                       { return NOT; }
-"IMP"                                       { return IMP; }
+"AND"                    { return AND; }
+"OR"                     { return OR; }
+"EQV"                    { return EQV; }
+"NOT"                    { return NOT; }
+"IMP"                    { return IMP; }
 
         /* -~-~-~-~-~-~-~-~- словесные операторы сравнения -~-~-~-~-~-~-~-~ */
 
@@ -240,25 +253,20 @@ void checkLiteralLength(int length, int str);
 
     /* -~-~-~-~-~-~-~-~-~-~-~-~ NUMERIC LITERALS -~-~-~-~-~-~-~-~-~-~-~-~ */
 
-[0-9]+                   { 
+{REAL_NUMBER}                                 {
+    checkLiteralLength(yyleng, yylineno);
+
+    yylval.rval = toReal(yytext);
+    
+    return REAL_LIT;
+}
+
+({DECIMAL_INT}|{RADIX_INT})                   { 
     checkLiteralLength(yyleng, yylineno);
     
-    yylval.ival = atoll(yytext);
+    yylval.ival = toInt(yytext);
 
-    return INT;
-}
-
-    /* TODO REAL-numbers (числа с плавающей точкой) */
-
-([0-9]+\.[0-9]+|\.[0-9]+)(&{1,2}[+-]?[0-9]+)?   { 
-        checkLiteralLength(yyleng, yylineno);
-
-        /* TODO return REAL; */
-}
-[0-9]+&{1,2}[+-]?[0-9]+                         {
-        checkLiteralLength(yyleng, yylineno);
-
-        /* TODO return REAL; */
+    return INT_LIT;
 }
 
     /* -~-~-~-~-~-~-~-~-~-~-~-~ CHARACTER LITERAL -~-~-~-~-~-~-~-~-~-~-~-~ */
@@ -278,6 +286,7 @@ void checkLiteralLength(int length, int str);
     else
     {
         fprintf(stderr, "Lexer error at line %d: character code is out of range: %d\n", yylineno, code);
+        exit(1);
     }
 }
 
@@ -294,26 +303,42 @@ void checkLiteralLength(int length, int str);
        Long strings are included as a sequence of simple strings separated by token separators */
 <STRING>\n {
     fprintf(stderr, "Lexer error at line %d: newline in string (unfinished string)\n", yylineno - 1);
-    BEGIN(INITIAL);
+    exit(1);
 }
-<STRING>[^\"\n]+         { buffer.append(yytext, yyleng); }
+<STRING>"!"[0-9]{1,3}"!" { /*корректный iso код */
+    int code = atoi(yytext + 1);
+    if(code <= 255)
+    {
+        buffer += (char)code;
+    }
+    else
+    {
+        buffer.append(yytext, yyleng);
+    } 
+}
+<STRING>"!"[0-9]{4,}"!"  { /*некорректный iso код (превышено колво цифр в коде (больше 3)) */
+        buffer.append(yytext, yyleng); //поэтому просто добавляем содержимое как обычные символы
+}
+<STRING>"!"              {
+        buffer += '!';
+}
+<STRING>[^\"!\n]+        { buffer.append(yytext, yyleng); }
 <STRING><<EOF>>          {
         fprintf(stderr, 
         "Lexer error at line %d: unfinished string\n",
         yylineno);
 
-        BEGIN(INITIAL); /*ошибка незакрытой строки*/ 
-        return 0;
+        exit(1); /*ошибка незакрытой строки*/ 
 }
 
 <STRING_CONCATENATION>[ \t\r\n]+ {/* игнор белых разделителей */}
-<STRING_CONCATENATION>"!"        {
+<STRING_CONCATENATION>("!"|"COMMENT")        {
     comment_start_line = yylineno;
     comment_from_string = true;
     BEGIN(COMMENT);
 }
 <STRING_CONCATENATION>\"         { BEGIN(STRING); }
-<STRING_CONCATENATION>.|\n       {
+<STRING_CONCATENATION>([a-zA-Z][a-zA-Z0-9_]*|.|\n)       {
         yyless(0);
         BEGIN(INITIAL);
         yylval.sval = new std::string(buffer);
@@ -328,6 +353,8 @@ void checkLiteralLength(int length, int str);
 
 .                        {
     fprintf(stderr, "Lexer error at line %d: unexpected symbol '%s'\n", yylineno, yytext);
+    
+    exit(1);
 }
 
 <<EOF>>                  {
@@ -347,4 +374,73 @@ void checkLiteralLength(int length, int str)
 
         exit(1);
     }
+}
+
+long long toInt(std::string number)
+{
+    std::erase(number, '_');
+    
+    int base = 10;
+
+    size_t r = number.find('R');
+
+    if(r == std::string::npos)
+    {
+        r = number.find('r');
+    }
+
+    if(r != std::string::npos)
+    {
+        base = std::stoi(number.substr(0,r));
+        number.erase(0, r + 1);
+    }
+
+    size_t position;
+    long long value = std::stoll(number, &position, base);
+
+    if(position != number.size())
+    {
+        fprintf(stderr, 
+        "Lexer error at line %d: invalid integer %s\n",
+        yylineno, yytext);
+
+        exit(1);
+    }
+
+    return value;
+}
+
+double toReal(std::string number)
+{
+    std::erase(number, '_');
+
+    size_t expPos = number.find('&');
+
+    if(expPos != std::string::npos)
+    {
+        if(number[expPos + 1] == '&')
+        {
+             number.erase(expPos, 1);
+        }
+        number[expPos] = 'e';
+
+        if(expPos == 0)
+        {
+             number.insert(0, "1");   
+        }
+    }
+
+    size_t position;
+    double value = std::stod(number, &position);
+
+    if (position != number.size())
+    {
+        fprintf(stderr, 
+        "Lexer error at line %d: invalid real %s\n",
+        yylineno, yytext);
+
+        exit(1);
+    }
+
+    return value;
 }
