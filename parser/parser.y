@@ -209,6 +209,30 @@ protection_spec
     | PROTECTED HIDDEN id_list
     ;
 
+/* (5.5.3) виртуальные процедуры и метки (VIRTUAL: PROCEDURE draw;)
+   ! может использоваться для объявления абстрактного метода (класс сможет использовать метод, метод при этом без реализации)
+   ! может использоваться для переопределения метода
+        допустим переменная класса shape указывает на объект circle
+        вызов метода show, который есть и в shape и в circle, вызовет метод из shape
+        а если использовать virtual, вызовется метод из circle*/
+opt_virtual_part
+    : /* empty */
+    | VIRTUAL ':' virtual_spec_list
+    ;
+
+virtual_spec_list
+    : virtual_spec ';'
+    | virtual_spec_list virtual_spec ';'
+    ;
+
+// процедуры и метки
+// метки аналогично с процедурами, виртуал помогает для абстракции и переопределения
+virtual_spec
+    : PROCEDURE id_list
+    | type PROCEDURE id_list
+    | LABEL id_list
+    | SWITCH id_list
+    ;
 
 stmt
     : /* empty (dummy) */
