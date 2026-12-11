@@ -22,7 +22,7 @@ void yyerror(const char *s);
 %token WHILE FOR UNTIL STEP DO
 %token IF ELSE THEN
 %token BEGIN_KW END_KW
-%token GOTO
+%token GOTO GO TO
 %token BOOLEAN INTEGER REAL REF CHARACTER TEXT
 %token SHORT LONG
 %token ARRAY CLASS SWITCH PROCEDURE LABEL EXTERNAL
@@ -49,7 +49,8 @@ void yyerror(const char *s);
 %nonassoc LOWER_THAN_ELSE
 %nonassoc ELSE
 
-%right ASSIGN REF_ASSIGN
+%left OR_ELSE
+%left AND_THEN
 %left EQV
 %left IMP
 %left OR
@@ -60,8 +61,8 @@ void yyerror(const char *s);
 %left '+' '-'
 %left '*' '/' IDIV
 %right UPLUS UMINUS
-%right POW
-%left QUA '.' '(' '['
+%left POW
+
 %%
     // -~-~-~-~-~-~-~-~-~ RULES -~-~-~-~-~-~-~-~-~ //
 
@@ -241,12 +242,141 @@ stmt
     | while_stmt
     | for_stmt
     | GOTO expr
+    | GO TO expr
     | IDENTIFIER ':' stmt
     | assign_stmt
     | postfix_expr
-    | NEW IDENTIFIER
     ;
 
+if_stmt
+    : IF expr THEN stmt %prec LOWER_THAN_ELSE
+    | IF expr THEN stmt ELSE stmt
+    ;
+
+/* (4.3) Цикл WHILE */
+while_stmt
+    : WHILE expr DO stmt
+    ;
+
+/* (4.4) Цикл FOR */
+for_stmt
+    : FOR IDENTIFIER ASSIGN for_list DO stmt
+    | FOR IDENTIFIER REF_ASSIGN ref_for_list DO stmt
+    ;
+
+for_list
+    : for_element
+    | for_list ',' for_element
+    ; 
+
+for_element
+    : expr
+    | expr WHILE expr
+    | expr STEP expr UNTIL expr
+    ; 
+
+ref_for_list
+    : ref_for_element
+    | ref_for_list ',' ref_for_element  
+    ; 
+
+ref_for_element
+    : expr
+    | expr WHILE expr
+    ;
+
+assign_stmt
+    : value_assign
+    | ref_assign
+    ;
+
+value_assign
+    : postfix_expr ASSIGN expr
+    | postfix_expr ASSIGN value_assign
+    ;
+
+ref_assign
+    : postfix_expr REF_ASSIGN expr
+    | postfix_expr REF_ASSIGN ref_assign
+    ;
+
+/* (3) Выражения */
+expr
+    : simple_expr
+    | IF expr THEN simple_expr ELSE expr
+    ;
+
+simple_expr
+    : postfix_expr
+
+    | simple_expr '+' simple_expr
+    | simple_expr '-' simple_expr
+    | simple_expr '*' simple_expr
+    | simple_expr '/' simple_expr
+    | simple_expr IDIV simple_expr
+    | simple_expr POW simple_expr
+
+    | '+' simple_expr %prec UPLUS
+    | '-' simple_expr %prec UMINUS
+
+    | simple_expr EQ simple_expr
+    | simple_expr NE simple_expr
+    | simple_expr LT simple_expr
+    | simple_expr LE simple_expr
+    | simple_expr GT simple_expr
+    | simple_expr GE simple_expr
+
+    | simple_expr REF_EQ simple_expr
+    | simple_expr REF_NE simple_expr
+
+    | simple_expr AND simple_expr
+    | simple_expr AND THEN simple_expr %prec AND_THEN
+    | simple_expr OR simple_expr
+    | simple_expr OR ELSE simple_expr %prec OR_ELSE
+    | simple_expr IMP simple_expr
+    | simple_expr EQV simple_expr
+    | NOT simple_expr
+
+    | simple_expr '&' simple_expr
+
+    | simple_expr IS IDENTIFIER %prec IS
+    | simple_expr IN IDENTIFIER %prec IN
+    ;
+
+postfix_expr
+    : primary_expr
+    | IDENTIFIER '(' opt_arg_list ')'
+    | postfix_expr '.' IDENTIFIER
+    | postfix_expr '.' IDENTIFIER '(' opt_arg_list ')'
+    | postfix_expr QUA IDENTIFIER
+    ;
+
+primary_expr
+    : IDENTIFIER
+    | INT_LIT
+    | REAL_LIT
+    | LONG_REAL_LIT
+    | CHAR_LIT
+    | TEXT_LIT
+    | TRUE
+    | FALSE
+    | NONE
+    | NOTEXT
+    | '(' expr ')'
+    | NEW IDENTIFIER
+    | NEW IDENTIFIER '(' opt_arg_list ')'
+    | THIS IDENTIFIER
+    ;
+
+arg_list
+    : expr
+    | arg_list ',' expr
+    ;
+
+opt_arg_list
+    : /* empty */
+    | arg_list
+    ;
 %%
 
 void yyerror(const char *s)
